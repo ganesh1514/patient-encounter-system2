@@ -6,18 +6,21 @@ from sqlalchemy.orm import Session
 
 from src.database import get_db, engine, Base
 from src.schemas.patient import PatientCreate, PatientRead
-
-
 from src.schemas.doctor import DoctorCreate, DoctorRead
-
 from src.schemas.appointment import AppointmentCreate, AppointmentRead
 from src.services.patient_service import (
     create_patient,
     get_patient_by_id,
+    delete_patient,
+    PatientDeletionError,
 )
 from src.services.doctor_service import (
     create_doctor,
     get_doctor_by_id,
+    deactivate_doctor,
+    activate_doctor,
+    delete_doctor,
+    DoctorDeletionError,
 )
 from src.services.appointment_service import (
     create_appointment,
@@ -26,13 +29,17 @@ from src.services.appointment_service import (
     AppointmentValidationError,
 )
 
-Base.metadata.create_all(bind=engine)
-
 app = FastAPI(
     title="Patient Encounter System",
     description="Medical Encounter Management System API",
     version="1.0.0",
 )
+
+
+@app.on_event("startup")
+def on_startup():
+    """Create database tables on application startup."""
+    Base.metadata.create_all(bind=engine)
 
 
 @app.exception_handler(RequestValidationError)
@@ -57,6 +64,17 @@ def get_patient_endpoint(patient_id: int, db: Session = Depends(get_db)):
     return patient
 
 
+@app.delete("/patients/{patient_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_patient_endpoint(patient_id: int, db: Session = Depends(get_db)):
+    """Delete a patient if they have no appointments."""
+    try:
+        result = delete_patient(db, patient_id)
+        if not result:
+            raise HTTPException(status_code=404, detail="Patient not found")
+    except PatientDeletionError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
 # Doctor Endpoints
 @app.post("/doctors", response_model=DoctorRead, status_code=status.HTTP_201_CREATED)
 def create_doctor_endpoint(payload: DoctorCreate, db: Session = Depends(get_db)):
@@ -71,6 +89,35 @@ def get_doctor_endpoint(doctor_id: int, db: Session = Depends(get_db)):
     if not doctor:
         raise HTTPException(status_code=404, detail="Doctor not found")
     return doctor
+
+
+@app.patch("/doctors/{doctor_id}/deactivate", response_model=DoctorRead)
+def deactivate_doctor_endpoint(doctor_id: int, db: Session = Depends(get_db)):
+    """Deactivate a doctor (preferred over deletion)."""
+    doctor = deactivate_doctor(db, doctor_id)
+    if not doctor:
+        raise HTTPException(status_code=404, detail="Doctor not found")
+    return doctor
+
+
+@app.patch("/doctors/{doctor_id}/activate", response_model=DoctorRead)
+def activate_doctor_endpoint(doctor_id: int, db: Session = Depends(get_db)):
+    """Activate a doctor."""
+    doctor = activate_doctor(db, doctor_id)
+    if not doctor:
+        raise HTTPException(status_code=404, detail="Doctor not found")
+    return doctor
+
+
+@app.delete("/doctors/{doctor_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_doctor_endpoint(doctor_id: int, db: Session = Depends(get_db)):
+    """Delete a doctor if they have no appointments."""
+    try:
+        result = delete_doctor(db, doctor_id)
+        if not result:
+            raise HTTPException(status_code=404, detail="Doctor not found")
+    except DoctorDeletionError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 # Appointment Endpoints
@@ -95,8 +142,5 @@ def list_appointments_endpoint(
     doctor_id: int | None = None,
     db: Session = Depends(get_db),
 ):
-    """
-    List appointments for a specific date.
-    Optionally filter by doctor_id.
-    """
+    """List appointments for a specific date."""
     return get_appointments_by_date(db, date, doctor_id)

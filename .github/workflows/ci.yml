@@ -48,7 +48,7 @@ jobs:
         
       - name: Run tests with coverage
         id: tests
-        run: poetry run pytest --cov=patient_encounter_system --cov-fail-under=75
+        run: poetry run pytest --cov=patient_encounter_system --cov-fail-under=80
 
       # This step runs onnly if any previous step failed
       - name: Report failure

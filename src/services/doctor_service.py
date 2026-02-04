@@ -40,6 +40,18 @@ def deactivate_doctor(db: Session, doctor_id: int) -> Doctor | None:
     return doctor
 
 
+def activate_doctor(db: Session, doctor_id: int) -> Doctor | None:
+    """Activate a doctor."""
+    doctor = get_doctor_by_id(db, doctor_id)
+    if not doctor:
+        return None
+
+    doctor.is_active = True
+    db.commit()
+    db.refresh(doctor)
+    return doctor
+
+
 def delete_doctor(db: Session, doctor_id: int) -> bool:
     """
     Delete a doctor if they have no appointments.

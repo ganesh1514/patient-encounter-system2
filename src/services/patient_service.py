@@ -5,7 +5,7 @@ from src.schemas.patient import PatientCreate
 
 
 class PatientDeletionError(Exception):
-    """Raised when patient cannot be deleted due to existing appointments."""
+    """Raised whe n patient cannot be deleted due to existing appointments."""
 
     pass
 

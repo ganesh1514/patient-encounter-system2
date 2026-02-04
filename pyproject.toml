@@ -1,7 +1,7 @@
 [project]
 name = "patient-encounter-system"
 version = "0.1.0"
-description = ""
+description = "Medical Encounter Management System API"
 authors = [
     {name = "ganesh1514",email = "bganesh2468@gmail.com"}
 ]
@@ -21,22 +21,20 @@ dependencies = [
     "pymysql (>=1.1.2,<2.0.0)",
     "pydantic[email] (>=2.0.0,<3.0.0)",
     "black (>=26.1.0,<27.0.0)",
-    "bandit (>=1.9.3,<2.0.0)"
+    "bandit (>=1.9.3,<2.0.0)",
+    "httpx (>=0.27.0,<1.0.0)",
 ]
 
 [tool.poetry]
-# packages = [{include = "patient_encounter_system", from = "src"}]
 packages = [{include = "src"}]
 
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]
 build-backend = "poetry.core.masonry.api"
 
-
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
-# addopts = "-v --cov=patient_encounter_system --cov-report=term-missing"
 addopts = "-v --cov=src --cov-report=term-missing"
 
 [tool.black]
