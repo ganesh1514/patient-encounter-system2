@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from datetime import date
 from fastapi import FastAPI, Depends, HTTPException, status
 from fastapi.exceptions import RequestValidationError
@@ -29,17 +30,22 @@ from src.services.appointment_service import (
     AppointmentValidationError,
 )
 
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Lifespan event handler for startup and shutdown."""
+    # Startup: Create database tables
+    Base.metadata.create_all(bind=engine)
+    yield
+    # Shutdown: Add cleanup code here if needed
+
+
 app = FastAPI(
     title="Patient Encounter System",
     description="Medical Encounter Management System API",
     version="1.0.0",
+    lifespan=lifespan,
 )
-
-
-@app.on_event("startup")
-def on_startup():
-    """Create database tables on application startup."""
-    Base.metadata.create_all(bind=engine)
 
 
 @app.exception_handler(RequestValidationError)

@@ -1,24 +1,23 @@
-import os
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker, DeclarativeBase
-from dotenv import load_dotenv  # type: ignore
 
-load_dotenv()
-
-DB_HOST = os.getenv("DB_HOST", "cp-15.webhostbox.net")
-DB_USER = os.getenv("DB_USER", "mongouhd_evernorth")
-DB_PASSWORD = os.getenv("DB_PASSWORD")
-DB_NAME = os.getenv("DB_NAME", "mongouhd_evernorth")
-DB_PORT = os.getenv("DB_PORT", 3306)
-
-DATABASE_URL = f"mysql+pymysql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
+# SQLite database file path
+DATABASE_URL = "sqlite:///patient_encounter.db"
 
 engine = create_engine(
     DATABASE_URL,
-    echo=True,
-    pool_pre_ping=True,
-    pool_recycle=3600,
+    echo=False,
+    connect_args={"check_same_thread": False},  # Required for SQLite with FastAPI
 )
+
+
+# Enable foreign key support for SQLite
+@event.listens_for(engine, "connect")
+def set_sqlite_pragma(dbapi_connection, connection_record):
+    cursor = dbapi_connection.cursor()
+    cursor.execute("PRAGMA foreign_keys=ON")
+    cursor.close()
+
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 

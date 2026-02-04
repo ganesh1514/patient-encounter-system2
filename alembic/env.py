@@ -4,31 +4,19 @@ from logging.config import fileConfig
 
 from sqlalchemy import engine_from_config, pool
 from alembic import context
-from dotenv import load_dotenv
 
 # Add src to path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-# Load environment variables
-load_dotenv()
-
 # Import models and Base
 from src.database import Base
-from src.models.patient import Patient
-from src.models.doctor import Doctor
-from src.models.appointment import Appointment
+
 
 # Alembic Config object
 config = context.config
 
-# Set database URL from environment
-DB_HOST = os.getenv("DB_HOST", "cp-15.webhostbox.net")
-DB_USER = os.getenv("DB_USER", "mongouhd_evernorth")
-DB_PASSWORD = os.getenv("DB_PASSWORD", "")
-DB_NAME = os.getenv("DB_NAME", "mongouhd_evernorth")
-DB_PORT = os.getenv("DB_PORT", "3306")
-
-DATABASE_URL = f"mysql+pymysql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
+# Set SQLite database URL
+DATABASE_URL = "sqlite:///patient_encounter.db"
 config.set_main_option("sqlalchemy.url", DATABASE_URL)
 
 # Interpret the config file for Python logging
@@ -47,6 +35,7 @@ def run_migrations_offline() -> None:
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
+        render_as_batch=True,  # Required for SQLite ALTER TABLE support
     )
 
     with context.begin_transaction():
@@ -62,7 +51,11 @@ def run_migrations_online() -> None:
     )
 
     with connectable.connect() as connection:
-        context.configure(connection=connection, target_metadata=target_metadata)
+        context.configure(
+            connection=connection,
+            target_metadata=target_metadata,
+            render_as_batch=True,  # Required for SQLite ALTER TABLE support
+        )
 
         with context.begin_transaction():
             context.run_migrations()

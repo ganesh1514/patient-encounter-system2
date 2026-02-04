@@ -3,4 +3,5 @@ __pycache__
 .coverage
 .env
 poetry.lock
+.ruff_cache
 Project_Production-Grade_Medical_Backend_System-sir.pdf 
